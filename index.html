@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng kết tuần lớp 12B - Xếp hạng</title>
+    <style>
+        /* CSS tối ưu và bổ sung cho Xếp hạng */
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f7f9; }
+        .container { max-width: 1400px; margin: auto; background-color: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+        .header { display: flex; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .icon-box { background-color: #007bff; color: white; padding: 15px; border-radius: 8px; font-size: 24px; font-weight: bold; margin-right: 20px; text-align: center; }
+        .header h1 { margin: 0; color: #333; font-size: 28px; }
+        .note { background-color: #e9f0f4; padding: 15px; border-left: 5px solid #007bff; margin-bottom: 20px; line-height: 1.6; color: #555; }
+        .rules { font-size: 14px; color: #777; margin-bottom: 30px; }
+        
+        /* Bố cục chính: Bảng Xếp Hạng và Bảng Điểm */
+        .main-content { display: flex; gap: 30px; margin-bottom: 20px;}
+        .team-ranking-box { flex: 0 0 300px; padding: 20px; background-color: #e6f7ff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); height: fit-content; }
+        .team-ranking-box h2 { color: #007bff; margin-top: 0; border-bottom: 2px solid #b3e0ff; padding-bottom: 10px; font-size: 22px; }
+        .ranking-list { list-style: none; padding: 0; margin: 0; }
+        .ranking-list li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #cceeff; font-weight: bold; }
+        .ranking-list li:last-child { border-bottom: none; }
+        .ranking-list .rank-score { font-size: 16px; color: #007bff; }
+        .ranking-list .rank-1 .rank-name { color: #ffc107; font-size: 1.1em; } /* Màu vàng cho hạng 1 */
+
+        .team-data-wrapper { flex-grow: 1; }
+
+        .action-buttons { float: right; margin-bottom: 20px;}
+        .action-buttons button { padding: 8px 15px; margin-left: 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; transition: background-color 0.3s; }
+        .action-buttons .csv { background-color: #28a745; color: white; }
+        .action-buttons .csv:hover { background-color: #218838; }
+        .action-buttons .delete { background-color: #dc3545; color: white; }
+        .action-buttons .delete:hover { background-color: #c82333; }
+
+        /* Phần Bảng điểm Tổ */
+        .team-section { display: flex; flex-wrap: wrap; gap: 20px; }
+        .team-box { flex: 1 1 48%; min-width: 400px; padding: 15px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 20px; background-color: #f8f8f8; }
+        .team-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .team-header h2 { font-size: 20px; color: #007bff; margin: 0; }
+        .score .total-minus { color: #dc3545; font-weight: bold; }
+        .score .team-final-score { color: #007bff; font-weight: bold; }
+        .team-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .team-table th, .team-table td { padding: 5px; text-align: center; border: 1px solid #eee; }
+        .team-table th { background-color: #e9ecef; color: #333; font-weight: bold; }
+        .team-table td:first-child { text-align: left; padding-left: 10px; font-weight: 500; }
+        .team-table input { width: 30px; padding: 3px; text-align: center; border: 1px solid #ccc; border-radius: 3px; appearance: textfield; }
+        .team-table .final-minus-score { font-weight: bold; color: #dc3545; }
+        .team-table .positive-score { color: #28a745; }
+        .team-table th.positive-col { background-color: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="header">
+            <div class="icon-box">12B</div>
+            <h1>Tổng kết tuần lớp 12B</h1>
+        </div>
+        
+        <div class="main-content">
+            
+            <div class="team-ranking-box">
+                <h2>🏆 Xếp Hạng</h2>
+                <ul class="ranking-list" id="ranking-list">
+                    </ul>
+                <div style="margin-top: 20px; text-align: center; font-size: 12px; color: #555;">
+                    *Thứ tự được tính theo tổng điểm cuối cùng.
+                </div>
+            </div>
+
+            <div class="team-data-wrapper">
+                <div class="action-buttons">
+                    <button class="csv" onclick="downloadCSV()">Tải CSV</button> 
+                    <button class="delete" onclick="resetAllScores()">Xóa điểm</button>
+                </div>
+                
+                <div class="note">
+                    Mỗi tổ bắt đầu với **100 điểm**. Mỗi thành viên vi phạm sẽ trừ điểm theo quy định. Điểm tổ = 100 - Tổng trừ + Tổng cộng.
+                </div>
+
+                <div class="rules">
+                    **Quy định:** **Vắng có phép (-1)** | **Vắng không phép (-5)** | **Đi trễ (-2)** | **MTT (-2)** | **Vệ sinh (-2)** | **ĐP (-2)** | **Thuộc (-2)** | **Làm (-2)** | **Khác (-1)** | **Phát biểu (+1)**
+                </div>
+                
+                <div class="team-section">
+                    
+                    <div class="team-box" id="team-1">
+                        <div class="team-header">
+                            <h2 data-team-name="Tổ 1">Tổ 1</h2>
+                            <span class="score">
+                                Điểm: <span class="team-final-score">100</span> (Tổng trừ <span class="total-minus">0</span>)
+                            </span>
+                        </div>
+                        <table class="team-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 120px;">Họ & tên</th>
+                                    <th>VCP (-1)</th><th>VKP (-5)</th><th>Trễ (-2)</th><th>MTT (-2)</th><th>Vệ sinh (-2)</th><th>ĐP (-2)</th><th>Thuộc (-2)</th><th>Làm (-2)</th><th>Khác (-1)</th>
+                                    <th class="positive-col">Phát biểu (+1)</th>
+                                    <th>Trừ/Cộng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Nguyễn Thành Quý</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Võ Tuấn Kiệt</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Phạm Lê Anh Kiệt</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Huỳnh Hữu Nghị</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Lê Thị Gia Hân</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Phan Quốc An</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Thị Quỳnh Như</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Thị Uyên Trang</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Trần Tấn Phát</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="team-box" id="team-2">
+                        <div class="team-header">
+                            <h2 data-team-name="Tổ 2">Tổ 2</h2>
+                            <span class="score">
+                                Điểm: <span class="team-final-score">100</span> (Tổng trừ <span class="total-minus">0</span>)
+                            </span>
+                        </div>
+                        <table class="team-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 120px;">Họ & tên</th>
+                                    <th>VCP (-1)</th><th>VKP (-5)</th><th>Trễ (-2)</th><th>MTT (-2)</th><th>Vệ sinh (-2)</th><th>ĐP (-2)</th><th>Thuộc (-2)</th><th>Làm (-2)</th><th>Khác (-1)</th>
+                                    <th class="positive-col">Phát biểu (+1)</th>
+                                    <th>Trừ/Cộng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Nguyễn Thị Ngọc Mai</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Thị Lan Thanh</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Ngọc Liên</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Lê Thị Thúy Ngân</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Dương Quốc Bảo</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Ngọc Duy</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Lê Hồng Phú</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Lê Quốc Đại</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Đức Hà Tâm Thương</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Huỳnh Thị Thúy An</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="team-box" id="team-3">
+                        <div class="team-header">
+                            <h2 data-team-name="Tổ 3">Tổ 3</h2>
+                            <span class="score">
+                                Điểm: <span class="team-final-score">100</span> (Tổng trừ <span class="total-minus">0</span>)
+                            </span>
+                        </div>
+                        <table class="team-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 120px;">Họ & tên</th>
+                                    <th>VCP (-1)</th><th>VKP (-5)</th><th>Trễ (-2)</th><th>MTT (-2)</th><th>Vệ sinh (-2)</th><th>ĐP (-2)</th><th>Thuộc (-2)</th><th>Làm (-2)</th><th>Khác (-1)</th>
+                                    <th class="positive-col">Phát biểu (+1)</th>
+                                    <th>Trừ/Cộng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Nguyễn Thị Kim Chi</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Đặng Thị Kim Diệu</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Đặng Thành Tựu</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Trương Việt Ý</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Võ Thị Diễm My</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Phan Da Vy</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Trần Tuấn Anh</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Thị Diễm Sương</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Hữu Duy</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Trần Võ Toại An</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="team-box" id="team-4">
+                        <div class="team-header">
+                            <h2 data-team-name="Tổ 4">Tổ 4</h2>
+                            <span class="score">
+                                Điểm: <span class="team-final-score">100</span> (Tổng trừ <span class="total-minus">0</span>)
+                            </span>
+                        </div>
+                        <table class="team-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 120px;">Họ & tên</th>
+                                    <th>VCP (-1)</th><th>VKP (-5)</th><th>Trễ (-2)</th><th>MTT (-2)</th><th>Vệ sinh (-2)</th><th>ĐP (-2)</th><th>Thuộc (-2)</th><th>Làm (-2)</th><th>Khác (-1)</th>
+                                    <th class="positive-col">Phát biểu (+1)</th>
+                                    <th>Trừ/Cộng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Đỗ Đăng Khoa</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Hà Tấn Lộc</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Bùi Minh Duy</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Tấn Sang</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Trần Nguyễn Hương Trinh</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Bạch Ngọc Vy</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Phước Duy</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                                <tr><td>Nguyễn Đăng Khương</td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-5" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-2" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="-1" oninput="calculateRowScore(this)"></td><td><input type="number" min="0" value="0" data-point="1" oninput="calculateRowScore(this)"></td><td class="final-minus-score">0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div> </div> </div>
+
+    <script>
+        // Điểm quy định (giá trị dương là điểm bị trừ, giá trị âm là điểm được cộng)
+        const POINTS = {
+            '-1': 1, // VCP, Khác
+            '-5': 5, // VKP
+            '-2': 2, // Trễ, MTT, Vệ sinh, ĐP, Thuộc, Làm
+            '1': -1  // Phát biểu (giá trị âm để triệt tiêu tổng điểm bị trừ)
+        };
+
+        // Hàm tính điểm cho từng thành viên
+        function calculateRowScore(inputElement) {
+            const row = inputElement.closest('tr');
+            const inputs = row.querySelectorAll('input[type="number"]');
+            let totalRowScore = 0;
+
+            inputs.forEach(input => {
+                const count = parseInt(input.value) || 0;
+                const pointKey = input.getAttribute('data-point');
+                const pointValue = POINTS[pointKey];
+                
+                totalRowScore += count * pointValue;
+            });
+
+            const finalScoreCell = row.querySelector('.final-minus-score');
+            if (finalScoreCell) {
+                finalScoreCell.textContent = totalRowScore; 
+                
+                // Cập nhật màu sắc cho điểm cá nhân
+                if (totalRowScore > 0) {
+                    finalScoreCell.className = 'final-minus-score'; // Màu đỏ cho điểm trừ
+                } else if (totalRowScore < 0) {
+                    finalScoreCell.className = 'final-minus-score positive-score'; // Màu xanh lá cho điểm cộng
+                } else {
+                    finalScoreCell.className = 'final-minus-score'; // Màu mặc định cho 0
+                }
+            }
+
+            // Gọi hàm tính lại tổng điểm của Tổ và Xếp hạng
+            calculateTeamTotal(row.closest('.team-box').id);
+            updateRanking();
+        }
+
+        // Hàm tính tổng điểm cho Tổ
+        function calculateTeamTotal(teamId) {
+            const teamBox = document.getElementById(teamId);
+            const finalScoreCells = teamBox.querySelectorAll('.final-minus-score');
+            let totalTeamMinus = 0;
+
+            finalScoreCells.forEach(cell => {
+                totalTeamMinus += parseInt(cell.textContent) || 0;
+            });
+            
+            const teamFinalScore = 100 - totalTeamMinus;
+
+            // Cập nhật hiển thị điểm tổ
+            const scoreElement = teamBox.querySelector('.team-final-score');
+            scoreElement.textContent = teamFinalScore;
+
+            // Cập nhật hiển thị tổng trừ/cộng
+            const totalMinusDisplay = teamBox.querySelector('.total-minus');
+            if (totalTeamMinus < 0) {
+                totalMinusDisplay.textContent = `(+${Math.abs(totalTeamMinus)})`;
+                totalMinusDisplay.style.color = '#28a745';
+            } else if (totalTeamMinus > 0) {
+                 totalMinusDisplay.textContent = totalTeamMinus;
+                 totalMinusDisplay.style.color = '#dc3545';
+            } else {
+                 totalMinusDisplay.textContent = 0;
+                 totalMinusDisplay.style.color = '#666'; 
+            }
+
+            // Đổi màu điểm cuối cùng
+            if (teamFinalScore < 100) {
+                 scoreElement.style.color = '#dc3545';
+            } else if (teamFinalScore > 100) {
+                 scoreElement.style.color = '#28a745';
+            } else {
+                scoreElement.style.color = '#007bff';
+            }
+        }
+        
+        // Hàm Xếp hạng
+        function updateRanking() {
+            const teams = [];
+            document.querySelectorAll('.team-box').forEach(teamBox => {
+                const teamName = teamBox.querySelector('h2').getAttribute('data-team-name');
+                const score = parseInt(teamBox.querySelector('.team-final-score').textContent);
+                teams.push({ name: teamName, score: score });
+            });
+
+            // Sắp xếp: điểm cao hơn là hạng cao hơn. Nếu bằng điểm, giữ nguyên thứ tự ban đầu.
+            teams.sort((a, b) => b.score - a.score);
+
+            const rankingList = document.getElementById('ranking-list');
+            rankingList.innerHTML = ''; // Xóa nội dung cũ
+
+            teams.forEach((team, index) => {
+                const rank = index + 1;
+                const li = document.createElement('li');
+                li.className = (rank === 1) ? 'rank-1' : '';
+                
+                let rankDisplay;
+                if (rank === 1) {
+                    rankDisplay = '🥇 Hạng 1';
+                } else if (rank === 2) {
+                    rankDisplay = '🥈 Hạng 2';
+                } else if (rank === 3) {
+                    rankDisplay = '🥉 Hạng 3';
+                } else {
+                    rankDisplay = `Hạng ${rank}`;
+                }
+
+                li.innerHTML = `
+                    <span class="rank-name">${rankDisplay}: ${team.name}</span>
+                    <span class="rank-score">${team.score}</span>
+                `;
+                rankingList.appendChild(li);
+            });
+        }
+
+
+        // Hàm Xóa điểm
+        function resetAllScores() {
+            if (confirm("Bạn có chắc chắn muốn xóa TẤT CẢ điểm và đặt lại về 0?")) {
+                document.querySelectorAll('input[type="number"]').forEach(input => {
+                    input.value = "0";
+                    // Kích hoạt tính toán lại sau khi reset
+                    const event = new Event('input', { bubbles: true });
+                    input.dispatchEvent(event);
+                });
+                
+                // Đảm bảo cập nhật lại hết sau khi reset
+                document.querySelectorAll('.team-box').forEach(box => {
+                    calculateTeamTotal(box.id);
+                });
+                updateRanking();
+            }
+        }
+        
+        // Hàm Tải CSV
+        function downloadCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            let teams = document.querySelectorAll('.team-box');
+            
+            // Lấy xếp hạng để chèn vào file CSV
+            const rankingData = [];
+            document.querySelectorAll('#ranking-list li').forEach(li => {
+                rankingData.push(li.textContent.trim().replace(/\s+/g, ' '));
+            });
+
+            // Header chung
+            csvContent += "Tổng Kết Điểm Lớp 12B\r\n";
+            csvContent += "Xếp Hạng Chung Tuần này:," + rankingData.join(" | ") + "\r\n\r\n";
+
+
+            // Header cho bảng điểm chi tiết
+            const headers = [
+                "Tổ", 
+                "Họ & tên", 
+                "Vắng có phép (-1)", 
+                "Vắng không phép (-5)", 
+                "Đi trễ (-2)", 
+                "Mất trật tự (-2)", 
+                "Không vệ sinh (-2)", 
+                "Không đồng phục (-2)", 
+                "Không thuộc bài (-2)", 
+                "Không làm bài (-2)", 
+                "Vi phạm khác (-1)", 
+                "Phát biểu (+1)", 
+                "Tổng trừ/cộng cá nhân", 
+                "Điểm Tổ (100 - Tổng trừ)"
+            ].join(",");
+            csvContent += headers + "\r\n";
+
+            teams.forEach(team => {
+                const teamName = team.querySelector('h2').getAttribute('data-team-name');
+                const teamFinalScore = team.querySelector('.team-final-score').textContent;
+                const rows = team.querySelectorAll('tbody tr');
+                
+                rows.forEach(row => {
+                    const rowData = [];
+                    // Cột 1: Tên Tổ
+                    rowData.push('"' + teamName + '"'); 
+                    
+                    // Cột 2: Tên thành viên
+                    rowData.push('"' + row.querySelector('td:first-child').textContent.trim() + '"');
+
+                    // Các cột điểm
+                    const inputs = row.querySelectorAll('input[type="number"]');
+                    inputs.forEach(input => {
+                        rowData.push(input.value);
+                    });
+
+                    // Cột áp chót: Tổng trừ/cộng cá nhân
+                    rowData.push(row.querySelector('.final-minus-score').textContent);
+                    
+                    // Cột cuối cùng: Điểm Tổ (lặp lại)
+                    rowData.push(teamFinalScore); 
+
+                    csvContent += rowData.join(",") + "\r\n";
+                });
+            });
+
+            // Tải file CSV
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Tong_Ket_Diem_Xep_Hang_12B_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link); // Cần thiết cho Firefox
+            link.click();
+            document.body.removeChild(link);
+        }
+
+
+        // Khởi tạo tính toán ban đầu khi trang web được tải
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.team-box').forEach(box => {
+                box.querySelectorAll('tr').forEach(row => {
+                    const firstInput = row.querySelector('input[type="number"]');
+                    if(firstInput) {
+                        calculateRowScore(firstInput);
+                    }
+                });
+                calculateTeamTotal(box.id);
+            });
+            // Gọi xếp hạng lần đầu tiên sau khi tính toán hết điểm
+            updateRanking(); 
+        });
+    </script>
+</body>
+</html>
